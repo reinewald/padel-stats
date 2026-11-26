@@ -76,6 +76,10 @@ ol.rank .n{font-variant-numeric:tabular-nums;color:var(--ink2);white-space:nowra
 .hist small{font-size:10.5px;color:var(--muted);white-space:nowrap}
 .hist em{font-style:normal;font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink2)}
 .streakpos{color:var(--win);font-weight:600}.streakneg{color:var(--loss);font-weight:600}
+.tile.changed{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.chg{display:inline-block;font-size:11px;font-weight:600;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-radius:4px;padding:1px 7px;margin-bottom:4px}
+.was{font-size:11.5px;color:var(--ink2);margin-top:2px}
+.bn{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--ink2);font-size:13px}
 details summary{cursor:pointer;color:var(--ink2)}
 details ul{margin:10px 0 0;padding-left:18px;color:var(--ink2)}
 </style>
@@ -93,6 +97,7 @@ details ul{margin:10px 0 0;padding-left:18px;color:var(--ink2)}
       <label class="sel" for="who"><b>Vis for</b></label><select id="who"></select>
       <span class="row" id="pminw" style="gap:8px;flex-wrap:nowrap"><label class="sel" for="pmin"><b>Min. kampe</b></label><select id="pmin" style="min-width:0"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></span>
     </div>
+    <div class="bn" id="chgbar"></div>
     <div class="tiles" id="tiles"></div>
     <div class="card scroll" id="mine"></div>
     <p class="note" id="mnote0"></p>
@@ -160,8 +165,9 @@ let ST=null;                     // current stats
 let pmin=2;
 let rel='T',metric='C',mmin=1;
 
-function build(){
-  const ms=ALL.filter(m=>sel<0||m.s===sel);
+function build(){ST=buildStats(m=>sel<0||m.s===sel)}
+function buildStats(flt){
+  const ms=ALL.filter(flt);
   const pl=Array.from({length:N},mk),tog=Array.from({length:N},()=>Array.from({length:N},mk)),vs=Array.from({length:N},()=>Array.from({length:N},mk));
   const streak=Array.from({length:N},()=>({cur:0,bw:0,bl:0})),seas=Array.from({length:N},()=>new Set());
   for(const m of ms){
@@ -177,7 +183,7 @@ function build(){
       }
     });
   }
-  ST={ms,pl,tog,vs,streak,seas,act:[...Array(N).keys()].filter(i=>pl[i].p>0)};
+  return {ms,pl,tog,vs,streak,seas,act:[...Array(N).keys()].filter(i=>pl[i].p>0)};
 }
 
 function renderHeader(){
@@ -190,7 +196,22 @@ function renderHeader(){
   w.value=me;
 }
 
-const tile=(k,v,s)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s||''}</div></div>`;
+const tile=(k,v,s,ch)=>`<div class="tile${ch?' changed':''}"><div class="k">${k}</div>${ch?'<div><span class="chg">Ny</span></div>':''}<div class="v">${v}</div><div class="s">${s||''}</div>${ch?`<div class="was">Før: ${ch}</div>`:''}</div>`;
+function picksFor(S,me,MIN){
+  const {tog,vs,act}=S;const others=act.filter(i=>i!==me);
+  const qual=src=>others.filter(i=>src[me][i].p>=MIN);
+  const pick=(src,asc)=>{const c=qual(src);if(c.length<2)return [];
+    c.sort((a,b)=>(pct(src[me][b])-pct(src[me][a]))*(asc?-1:1)||src[me][b].p-src[me][a].p);
+    const top=c[0];return c.filter(i=>pct(src[me][i])===pct(src[me][top])&&src[me][i].p===src[me][top].p).map(i=>PL[i]).sort()};
+  return [pick(tog,false),pick(tog,true),pick(vs,false),pick(vs,true)];
+}
+let PREVS=null,LASTD='';
+function computePrev(){
+  PREVS=null;if(sel<0)return;
+  const days=[...new Set(ST.ms.map(m=>m.d))].sort();if(days.length<2)return;
+  LASTD=days[days.length-1];
+  PREVS=buildStats(m=>m.s===sel&&m.d!==LASTD);
+}
 function renderMine(){
   const {pl,tog,vs,streak,seas,act}=ST;
   const r=pl[me],s=streak[me];
@@ -212,6 +233,11 @@ function renderMine(){
     return [names,`${rec(x)} i ${x.p} ${x.p===1?'kamp':'kampe'}${l.length>1?' hver':''} (${fp(pct(x))})`];
   };
   const t1=i=>{if(i==null||!tog[me][i].p)return ['–','Ingen makkere'];const x=tog[me][i];return [PL[i],`${rec(x)} i ${x.p} ${x.p===1?'kamp':'kampe'} (${fp(pct(x))})`]};
+  const pv=PREVS&&PREVS.pl[me].p>0?picksFor(PREVS,me,MIN):null;
+  const now=[bp,wp,bv,wv].map(a=>a.map(i=>PL[i]).sort());
+  const chg=i=>pv&&JSON.stringify(pv[i])!==JSON.stringify(now[i])?(pv[i].join(', ')||'–'):null;
+  const nch=[0,1,2,3].filter(i=>chg(i)!==null).length;
+  $('chgbar').innerHTML=PREVS?(nch?`<b>${nch} ${nch===1?'felt er':'felter er'} ny${nch===1?'t':'e'}</b> efter spilledagen ${fmtD(LASTD)}. De er markeret nedenfor.`:`Ingen af de fire felter er nye efter spilledagen ${fmtD(LASTD)}.`):'';
   const cur=s.cur>0?`${s.cur} ${s.cur===1?'sejr':'sejre'} i træk`:s.cur<0?`${-s.cur} nederlag i træk`:'Uafgjort sidst';
   const rating=sel>=0&&RAT[sel][me]?`Rating ${RAT[sel][me]}`:(sel<0?`${seas[me].size} ${seas[me].size===1?'sæson':'sæsoner'}`:'Ikke rangeret');
   $('tiles').innerHTML=[
@@ -219,10 +245,10 @@ function renderMine(){
     tile('Sejr %',fp(pct(r)),rating),
     tile(sel<0?'Seneste form':'Form lige nu',cur,`Længste sejrsrække ${s.bw}, længste tabsrække ${s.bl}`),
     tile('Mest spillet med',...t1(mostT)),
-    tile('Bedste makker · min. '+MIN+' '+(MIN===1?'kamp':'kampe'),...t(bp,tog)),
-    tile('Værste makker · min. '+MIN+' '+(MIN===1?'kamp':'kampe'),...t(wp,tog)),
-    tile('Nemmeste offer · min. '+MIN+' '+(MIN===1?'kamp':'kampe'),...t(bv,vs)),
-    tile('Sværeste modstander · min. '+MIN+' '+(MIN===1?'kamp':'kampe'),...t(wv,vs)),
+    tile('Bedste makker · min. '+MIN+' '+(MIN===1?'kamp':'kampe'),...t(bp,tog),chg(0)),
+    tile('Værste makker · min. '+MIN+' '+(MIN===1?'kamp':'kampe'),...t(wp,tog),chg(1)),
+    tile('Nemmeste offer · min. '+MIN+' '+(MIN===1?'kamp':'kampe'),...t(bv,vs),chg(2)),
+    tile('Sværeste modstander · min. '+MIN+' '+(MIN===1?'kamp':'kampe'),...t(wv,vs),chg(3)),
   ].join('');
   const rows=others.filter(i=>tog[me][i].p+vs[me][i].p>0).sort((a,b)=>(tog[me][b].p+vs[me][b].p)-(tog[me][a].p+vs[me][a].p)||PL[a].localeCompare(PL[b],'da'));
   const cell=x=>x.p?`<td>${x.p}</td><td>${rec(x)}</td><td>${fp(pct(x))}</td><td>${bar(x)}</td>`:`<td class="dim">0</td><td class="dim">–</td><td class="dim">–</td><td></td>`;
@@ -304,7 +330,7 @@ function renderHist(){
   $('hist').innerHTML=items.map(x=>`<div><em>${x.n}</em><b style="height:${x.n/mx*80}%"></b><small>${x.l}</small></div>`).join('');
 }
 
-function renderAll(){renderHeader();renderMine();renderMatrix();renderDuos();renderBoard();renderHist()}
+function renderAll(){computePrev();renderHeader();renderMine();renderMatrix();renderDuos();renderBoard();renderHist()}
 
 const sSel=$('seas');
 sSel.add(new Option('Alle sæsoner','-1'));
