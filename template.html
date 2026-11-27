@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aalborg Padel Federacion – statistik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one column dashboard. Season + player pickers on top drive a personal with/against table; matrix, duo lists, standings and session chart below. */
+:root{
+  --bg:#f2f5f4; --surface:#ffffff; --ink:#13201e; --ink2:#4a5b58; --muted:#7b8b88; --line:#dbe3e1;
+  --accent:#0f766e; --win:#2a78d6; --loss:#eb6834; --draw:#9aa7a4; --seq:#0f766e;
+  --font-body:'Inter',system-ui,sans-serif; --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1514; --surface:#162120; --ink:#e8efee; --ink2:#b4c3c0; --muted:#8a9b98; --line:#2a3a38;
+  --accent:#2dd4bf; --win:#3987e5; --loss:#d95926; --draw:#6f7f7c; --seq:#19a595; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1514; --surface:#162120; --ink:#e8efee; --ink2:#b4c3c0; --muted:#8a9b98; --line:#2a3a38;
+  --accent:#2dd4bf; --win:#3987e5; --loss:#d95926; --draw:#6f7f7c; --seq:#19a595; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.5;margin:0;
+  padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:30px;line-height:1.1}
+h2{font-size:19px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink2);font-weight:500}
+.sub{color:var(--ink2);margin:6px 0 0}
+section{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+label.sel{display:flex;gap:8px;align-items:center;color:var(--ink2)}
+select,.seg button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+select{min-width:170px}
+.seg{display:inline-flex}
+.seg button{border-radius:0;margin-left:-1px;cursor:pointer}
+.seg button:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+.tile .k{font-size:12px;color:var(--ink2)}
+.tile .v{font-family:var(--font-head);font-size:20px;line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .s{font-size:12px;color:var(--muted)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--ink2);font-size:12px}
+.grp{text-align:center;border-bottom:1px solid var(--line)}
+.bar{display:inline-flex;width:90px;height:10px;border-radius:2px;overflow:hidden;gap:2px;vertical-align:middle}
+.bar i{display:block;height:100%}
+.bar .w{background:var(--win)}.bar .d{background:var(--draw)}.bar .l{background:var(--loss)}
+.dim{color:var(--muted)}
+.mx{border-collapse:separate;border-spacing:2px;width:auto}
+.mx th,.mx td{border:0;padding:0;text-align:center}
+.mx td{width:38px;min-width:38px;height:30px;border-radius:3px;font-size:12px}
+.mx thead th{height:110px;vertical-align:bottom;font-size:11.5px}
+.mx thead th span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;padding-bottom:4px}
+.mx tbody th{text-align:right;padding-right:8px;font-size:12px;white-space:nowrap;position:sticky;left:0;background:var(--surface);z-index:1}
+.mx tr.me th{color:var(--accent);font-weight:600}
+.mx td.self{background:repeating-linear-gradient(45deg,transparent 0 4px,var(--line) 4px 5px)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--ink2);font-size:12px;align-items:center}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:5px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+ol.rank{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+ol.rank li{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:6px}
+ol.rank .n{font-variant-numeric:tabular-nums;color:var(--ink2);white-space:nowrap}
+.note{font-size:12px;color:var(--muted)}
+.hist{display:flex;align-items:flex-end;gap:6px;height:130px;padding-top:8px}
+.hist div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.hist b{display:block;width:100%;max-width:44px;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px}
+.hist small{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.hist em{font-style:normal;font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.streakpos{color:var(--win);font-weight:600}.streakneg{color:var(--loss);font-weight:600}
+.tile.changed{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.chg{display:inline-block;font-size:11px;font-weight:600;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-radius:4px;padding:1px 7px;margin-bottom:4px}
+.was{font-size:11.5px;color:var(--ink2);margin-top:2px}
+.bn{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--ink2);font-size:13px}
+details summary{cursor:pointer;color:var(--ink2)}
+details ul{margin:10px 0 0;padding-left:18px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Aalborg Padel Federacion</h1>
+    <p class="sub" id="sub"></p>
+  </header>
+
+  <section>
+    <div class="row">
+      <label class="sel" for="seas"><b>Sæson</b></label><select id="seas"></select>
+      <label class="sel" for="who"><b>Vis for</b></label><select id="who"></select>
+      <span class="row" id="pminw" style="gap:8px;flex-wrap:nowrap"><label class="sel" for="pmin"><b>Min. kampe</b></label><select id="pmin" style="min-width:0"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></span>
+    </div>
+    <div class="bn" id="chgbar"></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="card scroll" id="mine"></div>
+    <p class="note" id="mnote0"></p>
+  </section>
+
+  <section>
+    <h2>Hele matrixen</h2>
+    <div class="row">
+      <div class="seg" role="group" aria-label="Relation"><button id="bT" aria-pressed="true">Sammen med</button><button id="bV" aria-pressed="false">Mod</button></div>
+      <div class="seg" role="group" aria-label="Visning"><button id="mC" aria-pressed="true">Antal kampe</button><button id="mP" aria-pressed="false">Sejr %</button></div>
+      <label class="sel" for="mmin">Mindst <select id="mmin" style="min-width:0"><option>1</option><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option></select> kampe</label>
+    </div>
+    <div class="legend" id="mlegend"></div>
+    <div class="card scroll"><table class="mx" id="mx"></table></div>
+    <p class="note" id="mnote"></p>
+  </section>
+
+  <section>
+    <h2>Duoer og rivaler</h2>
+    <div class="two">
+      <div class="card"><h3>Stærkeste makkerpar</h3><p class="note duonote"></p><ol class="rank" id="bestDuo"></ol></div>
+      <div class="card"><h3>Svageste makkerpar</h3><p class="note duonote"></p><ol class="rank" id="worstDuo"></ol></div>
+      <div class="card"><h3>Mest spillede makkerpar</h3><ol class="rank" id="mostDuo"></ol></div>
+      <div class="card"><h3>Mest spillede rivaliseringer</h3><p class="note">Hvem har mødt hinanden som modstandere flest gange</p><ol class="rank" id="mostRival"></ol></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Stillingen</h2>
+    <div class="card scroll"><table id="board"></table></div>
+    <p class="note" id="bnote"></p>
+  </section>
+
+  <section>
+    <h2 id="histh">Spilleaftener</h2>
+    <div class="card"><div class="hist" id="hist"></div><p class="note" id="histn"></p></div>
+  </section>
+
+  <section>
+    <details class="card"><summary>Spillere der er lagt sammen</summary>
+      <p class="note">Rankade opretter ofte en ny bruger til samme person i hver sæson. Disse konti er lagt sammen til én spiller her. Navnet i venstre side er det, der vises.</p>
+      <ul>__MERGED__</ul>
+    </details>
+  </section>
+</div>
+
+<script>
+const PL=__PL__;
+const SEAS=__SEAS__;
+const RAT=__RAT__;
+const RAW="__DATA__";
+const ALL=RAW.split(';').map(x=>{const [s,id,d,res,t]=x.split(',');const [a,b]=t.split('/').map(z=>z.split('.').map(Number));return{s:+s,id:+id,d,res,a,b}}).sort((x,y)=>x.s-y.s||x.id-y.id);
+const N=PL.length;
+const mk=()=>({p:0,w:0,d:0,l:0});
+const pct=r=>r.p?(r.w+0.5*r.d)/r.p:null;
+const fp=v=>v==null?'–':Math.round(v*100)+'%';
+const rec=r=>`${r.w}-${r.d}-${r.l}`;
+const bar=r=>r.p?`<span class="bar" title="${rec(r)}"><i class="w" style="flex:${r.w}"></i><i class="d" style="flex:${r.d}"></i><i class="l" style="flex:${r.l}"></i></span>`:'';
+const fmtD=d=>'20'+d.slice(0,2)+'-'+d.slice(2,4)+'-'+d.slice(4);
+const $=id=>document.getElementById(id);
+
+let sel=SEAS.length-1;           // season index, or -1 for all seasons
+let me=PL.indexOf('Søren Reinewald');
+let ST=null;                     // current stats
+let pmin=2;
+let rel='T',metric='C',mmin=1;
+
+function build(){ST=buildStats(m=>sel<0||m.s===sel)}
+function buildStats(flt){
+  const ms=ALL.filter(flt);
+  const pl=Array.from({length:N},mk),tog=Array.from({length:N},()=>Array.from({length:N},mk)),vs=Array.from({length:N},()=>Array.from({length:N},mk));
+  const streak=Array.from({length:N},()=>({cur:0,bw:0,bl:0})),seas=Array.from({length:N},()=>new Set());
+  for(const m of ms){
+    [[m.a,m.b,0],[m.b,m.a,1]].forEach(([team,opp,side])=>{
+      const k=m.res==='D'?'d':((m.res==='W')===(side===0)?'w':'l');
+      for(const x of team){
+        pl[x].p++;pl[x][k]++;seas[x].add(m.s);
+        const s=streak[x];
+        if(k==='w'){s.cur=s.cur>0?s.cur+1:1}else if(k==='l'){s.cur=s.cur<0?s.cur-1:-1}else{s.cur=0}
+        s.bw=Math.max(s.bw,s.cur);s.bl=Math.max(s.bl,-s.cur);
+        for(const y of team) if(y!==x){tog[x][y].p++;tog[x][y][k]++}
+        for(const y of opp){vs[x][y].p++;vs[x][y][k]++}
+      }
+    });
+  }
+  return {ms,pl,tog,vs,streak,seas,act:[...Array(N).keys()].filter(i=>pl[i].p>0)};
+}
+
+function renderHeader(){
+  const label=sel<0?'Alle sæsoner':SEAS[sel];
+  const ms=ST.ms;
+  $('sub').textContent=`${label}: ${ms.length} kampe, ${ST.act.length} spillere, ${fmtD(ms[0].d)} til ${fmtD(ms[ms.length-1].d)}. Alle tal er regnet ud fra kampene i Rankade.`;
+  const w=$('who');w.innerHTML='';
+  [...ST.act].sort((a,b)=>PL[a].localeCompare(PL[b],'da')).forEach(i=>w.add(new Option(PL[i],i)));
+  if(!ST.pl[me]||ST.pl[me].p===0){me=[...ST.act].sort((a,b)=>ST.pl[b].p-ST.pl[a].p)[0]}
+  w.value=me;
+}
+
+const tile=(k,v,s,ch)=>`<div class="tile${ch?' changed':''}"><div class="k">${k}</div>${ch?'<div><span class="chg">Ny</span></div>':''}<div class="v">${v}</div><div class="s">${s||''}</div>${ch?`<div class="was">Før: ${ch}</div>`:''}</div>`;
+function picksFor(S,me,MIN){
+  const {tog,vs,act}=S;const others=act.filter(i=>i!==me);
+  const qual=src=>others.filter(i=>src[me][i].p>=MIN);
+  const pick=(src,asc)=>{const c=qual(src);if(c.length<2)return [];
+    c.sort((a,b)=>(pct(src[me][b])-pct(src[me][a]))*(asc?-1:1)||src[me][b].p-src[me][a].p);
+    const top=c[0];return c.filter(i=>pct(src[me][i])===pct(src[me][top])&&src[me][i].p===src[me][top].p).map(i=>PL[i]).sort()};
+  return [pick(tog,false),pick(tog,true),pick(vs,false),pick(vs,true)];
+}
+let PREVS=null,LASTD='';
+function computePrev(){
+  PREVS=null;if(sel<0)return;
+  const days=[...new Set(ST.ms.map(m=>m.d))].sort();if(days.length<2)return;
+  LASTD=days[days.length-1];
+  PREVS=buildStats(m=>m.s===sel&&m.d!==LASTD);
+}
+function renderMine(){
+  const {pl,tog,vs,streak,seas,act}=ST;
+  const r=pl[me],s=streak[me];
+  const others=act.filter(i=>i!==me);
+  const MIN=pmin;
+  const qual=src=>others.filter(i=>src[me][i].p>=MIN);
+  const pick=(src,asc)=>{
+    const c=qual(src);if(c.length<2)return [];
+    c.sort((a,b)=>(pct(src[me][b])-pct(src[me][a]))*(asc?-1:1)||src[me][b].p-src[me][a].p);
+    const top=c[0];
+    return c.filter(i=>pct(src[me][i])===pct(src[me][top])&&src[me][i].p===src[me][top].p);
+  };
+  const bp=pick(tog,false),wp=pick(tog,true),bv=pick(vs,false),wv=pick(vs,true);
+  const mostT=[...others].sort((a,b)=>tog[me][b].p-tog[me][a].p)[0];
+  const t=(l,src)=>{
+    if(!l.length){const q=qual(src);return ['–',q.length===1?`Kun ${PL[q[0]]} har ${MIN}+ kampe`:`Ingen med ${MIN}+ kampe`]}
+    const x=src[me][l[0]];
+    const names=l.slice(0,3).map(i=>PL[i]).join(', ')+(l.length>3?` +${l.length-3}`:'');
+    return [names,`${rec(x)} i ${x.p} ${x.p===1?'kamp':'kampe'}${l.length>1?' hver':''} (${fp(pct(x))})`];
+  };
+  const t1=i=>{if(i==null||!tog[me][i].p)return ['–','Ingen makkere'];const x=tog[me][i];return [PL[i],`${rec(x)} i ${x.p} ${x.p===1?'kamp':'kampe'} (${fp(pct(x))})`]};
+  const pv=PREVS&&PREVS.pl[me].p>0?picksFor(PREVS,me,MIN):null;
+  const now=[bp,wp,bv,wv].map(a=>a.map(i=>PL[i]).sort());
+  const chg=i=>pv&&JSON.stringify(pv[i])!==JSON.stringify(now[i])?(pv[i].join(', ')||'–'):null;
+  const nch=[0,1,2,3].filter(i=>chg(i)!==null).length;
+  $('chgbar').innerHTML=PREVS?(nch?`<b>${nch} ${nch===1?'felt er':'felter er'} ny${nch===1?'t':'e'}</b> efter spilledagen ${fmtD(LASTD)}. De er markeret nedenfor.`:`Ingen af de fire felter er nye efter spilledagen ${fmtD(LASTD)}.`):'';
+  const cur=s.cur>0?`${s.cur} ${s.cur===1?'sejr':'sejre'} i træk`:s.cur<0?`${-s.cur} nederlag i træk`:'Uafgjort sidst';
+  const rating=sel>=0&&RAT[sel][me]?`Rating ${RAT[sel][me]}`:(sel<0?`${seas[me].size} ${seas[me].size===1?'sæson':'sæsoner'}`:'Ikke rangeret');
+  $('tiles').innerHTML=[
+    tile('Kampe',r.p,`${rec(r)} (sejre-uafgjort-nederlag)`),
+    tile('Sejr %',fp(pct(r)),rating),
+    tile(sel<0?'Seneste form':'Form lige nu',cur,`Længste sejrsrække ${s.bw}, længste tabsrække ${s.bl}`),
+    tile('Mest spillet med',...t1(mostT)),
+    tile('Bedste makker · min. '+MIN+' '+(MIN===1?'kamp':'kampe'),...t(bp,tog),chg(0)),
+    tile('Værste makker · min. '+MIN+' '+(MIN===1?'kamp':'kampe'),...t(wp,tog),chg(1)),
+    tile('Nemmeste offer · min. '+MIN+' '+(MIN===1?'kamp':'kampe'),...t(bv,vs),chg(2)),
+    tile('Sværeste modstander · min. '+MIN+' '+(MIN===1?'kamp':'kampe'),...t(wv,vs),chg(3)),
+  ].join('');
+  const rows=others.filter(i=>tog[me][i].p+vs[me][i].p>0).sort((a,b)=>(tog[me][b].p+vs[me][b].p)-(tog[me][a].p+vs[me][a].p)||PL[a].localeCompare(PL[b],'da'));
+  const cell=x=>x.p?`<td>${x.p}</td><td>${rec(x)}</td><td>${fp(pct(x))}</td><td>${bar(x)}</td>`:`<td class="dim">0</td><td class="dim">–</td><td class="dim">–</td><td></td>`;
+  $('mine').innerHTML=`<table><thead><tr><th></th><th colspan="4" class="grp">Sammen med (makker)</th><th colspan="4" class="grp">Mod (modstander)</th></tr>
+  <tr><th>Spiller</th><th>Kampe</th><th>S-U-N</th><th>Sejr %</th><th></th><th>Kampe</th><th>S-U-N</th><th>Sejr %</th><th></th></tr></thead><tbody>`+
+  rows.map(i=>`<tr><td>${PL[i]}</td>${cell(tog[me][i])}${cell(vs[me][i])}</tr>`).join('')+`</tbody></table>`;
+  $('mnote0').textContent='Makker = på samme hold. Modstander = på det andet hold. Uafgjort tæller som en halv sejr i sejr %, ligesom i Rankade. Bedste og værste makker (og nemmeste offer og sværeste modstander) kræver mindst det antal kampe, du vælger under "Min. kampe" (standard 2), og mindst to spillere skal have det, før der kan udpeges en bedste og en værste. Står flere med samme resultat, vises de alle.';
+}
+
+function setSeg(a,b,on){a.setAttribute('aria-pressed',on);b.setAttribute('aria-pressed',!on)}
+$('bT').onclick=()=>{rel='T';setSeg($('bT'),$('bV'),true);renderMatrix()};
+$('bV').onclick=()=>{rel='V';setSeg($('bT'),$('bV'),false);renderMatrix()};
+$('mC').onclick=()=>{metric='C';setSeg($('mC'),$('mP'),true);renderMatrix()};
+$('mP').onclick=()=>{metric='P';setSeg($('mC'),$('mP'),false);renderMatrix()};
+$('mmin').onchange=()=>{mmin=+$('mmin').value;renderMatrix()};
+function renderMatrix(){
+  const {pl,tog,vs,act}=ST;
+  const src=rel==='T'?tog:vs;
+  const order=act.filter(i=>pl[i].p>=mmin).sort((a,b)=>pl[b].p-pl[a].p||PL[a].localeCompare(PL[b],'da'));
+  let max=1;for(const i of order)for(const j of order)if(i!==j)max=Math.max(max,src[i][j].p);
+  const head='<thead><tr><th></th>'+order.map(j=>`<th><span>${PL[j]}</span></th>`).join('')+'</tr></thead>';
+  const body='<tbody>'+order.map(i=>`<tr class="${i===me?'me':''}"><th>${PL[i]}</th>`+order.map(j=>{
+    if(i===j)return '<td class="self"></td>';
+    const r=src[i][j];
+    if(!r.p)return `<td class="dim" title="${PL[i]} og ${PL[j]}: ingen kampe">·</td>`;
+    const tip=`${PL[i]} ${rel==='T'?'sammen med':'mod'} ${PL[j]}: ${r.p} kampe, ${rec(r)} (${fp(pct(r))})`;
+    let bg,txt;
+    if(metric==='C'){bg=`color-mix(in srgb, var(--seq) ${Math.round(8+r.p/max*62)}%, var(--surface))`;txt=r.p}
+    else{const v=pct(r),c=v>=.5?'var(--win)':'var(--loss)';bg=`color-mix(in srgb, ${c} ${Math.round(Math.abs(v-.5)*2*60)+6}%, var(--surface))`;txt=Math.round(v*100)}
+    return `<td style="background:${bg}" title="${tip}">${txt}</td>`}).join('')+'</tr>').join('')+'</tbody>';
+  $('mx').innerHTML=head+body;
+  $('mlegend').innerHTML=metric==='C'
+    ?`<span><i class="sw" style="background:color-mix(in srgb,var(--seq) 12%,var(--surface))"></i>få kampe</span><span><i class="sw" style="background:color-mix(in srgb,var(--seq) 70%,var(--surface))"></i>mange kampe (op til ${max})</span><span>· = aldrig spillet</span>`
+    :`<span><i class="sw" style="background:var(--loss)"></i>rækkens spiller taber mest</span><span><i class="sw" style="background:var(--surface);border:1px solid var(--line)"></i>50 %</span><span><i class="sw" style="background:var(--win)"></i>rækkens spiller vinder mest</span><span>· = aldrig spillet</span>`;
+  $('mnote').textContent=(rel==='T'
+    ?'Læs rækken: hvor mange kampe (eller hvor stor en sejrsandel) rækkens spiller har haft sammen med kolonnens spiller. Hold musen over en celle for S-U-N.'
+    :'Læs rækken: rækkens spiller mod kolonnens spiller. Matrixen er spejlvendt: 70 % i en celle betyder 30 % i den modsatte.')
+    +` Viser ${order.length} af ${act.length} spillere (mindst ${mmin} kampe).`;
+}
+
+function renderDuos(){
+  const {tog,vs,act}=ST;
+  const DM=sel<0?6:3;
+  document.querySelectorAll('.duonote').forEach(e=>e.textContent=`Mindst ${DM} kampe sammen`);
+  const list=(el,items,fmt)=>{$(el).innerHTML=items.length?items.map(x=>`<li><span>${x.names}</span><span class="n">${fmt(x)}</span></li>`).join(''):'<li><span class="dim">Ingen par har nok kampe endnu</span><span></span></li>'};
+  const duos=[],rivals=[];
+  for(const i of act)for(const j of act){ if(j<=i)continue;
+    if(tog[i][j].p)duos.push({names:PL[i]+' & '+PL[j],r:tog[i][j]});
+    if(vs[i][j].p)rivals.push({names:PL[i]+' vs '+PL[j],r:vs[i][j]});}
+  const f=x=>`${x.r.p} kampe · ${rec(x.r)} · ${fp(pct(x.r))}`;
+  const bd=duos.filter(x=>x.r.p>=DM);
+  list('bestDuo',[...bd].sort((a,b)=>pct(b.r)-pct(a.r)||b.r.p-a.r.p).slice(0,8),f);
+  list('worstDuo',[...bd].sort((a,b)=>pct(a.r)-pct(b.r)||b.r.p-a.r.p).slice(0,8),f);
+  list('mostDuo',[...duos].sort((a,b)=>b.r.p-a.r.p||pct(b.r)-pct(a.r)).slice(0,8),f);
+  list('mostRival',[...rivals].sort((a,b)=>b.r.p-a.r.p).slice(0,8),x=>`${x.r.p} kampe`);
+}
+
+function renderBoard(){
+  const {pl,streak,seas,act}=ST;
+  const single=sel>=0;
+  const R=single?RAT[sel]:{};
+  let ord;
+  if(single)ord=[...act].sort((a,b)=>(R[b]||0)-(R[a]||0)||pl[b].p-pl[a].p);
+  else ord=[...act].sort((a,b)=>((pl[b].p>=10)-(pl[a].p>=10))||pct(pl[b])-pct(pl[a])||pl[b].p-pl[a].p);
+  $('board').innerHTML=`<thead><tr><th>Spiller</th>${single?'<th>Rating</th>':'<th>Sæsoner</th>'}<th>Kampe</th><th>S-U-N</th><th>Sejr %</th><th></th><th>Længste sejrsrække</th><th>${single?'Form nu':'Seneste form'}</th></tr></thead><tbody>`+
+  ord.map(i=>{const r=pl[i],s=streak[i];const cur=s.cur>0?`<span class="streakpos">${s.cur}S</span>`:s.cur<0?`<span class="streakneg">${-s.cur}N</span>`:'<span class="dim">U</span>';
+  return `<tr><td>${PL[i]}</td><td>${single?(R[i]||'<span class="dim">–</span>'):seas[i].size}</td><td>${r.p}</td><td>${rec(r)}</td><td>${fp(pct(r))}</td><td>${bar(r)}</td><td>${s.bw}</td><td>${cur}</td></tr>`}).join('')+'</tbody>';
+  $('bnote').textContent=single
+    ?'Rating er Rankades egen rating efter sidste kamp i sæsonen. Spillere uden rating er ikke med i Rankades rangering.'
+    :'Sorteret efter sejr %, med spillere med mindst 10 kampe først. Længste sejrsrække og form regnes på tværs af alle sæsoner i kampenes rækkefølge.';
+}
+
+function renderHist(){
+  const ms=ST.ms;
+  let items;
+  if(sel<0){$('histh').textContent='Kampe pr. sæson';items=SEAS.map((s,i)=>({l:s.replace('Forår ','F').replace('Efterår ','E'),n:ms.filter(m=>m.s===i).length}));$('histn').textContent='Antal kampe pr. sæson. F = forår, E = efterår.'}
+  else{$('histh').textContent='Spilleaftener';const dates=[...new Set(ms.map(m=>m.d))];items=dates.map(d=>({l:d.slice(4)+'/'+d.slice(2,4),n:ms.filter(m=>m.d===d).length}));$('histn').textContent='Antal kampe pr. spilledag (dag/måned).'}
+  const mx=Math.max(...items.map(x=>x.n));
+  $('hist').innerHTML=items.map(x=>`<div><em>${x.n}</em><b style="height:${x.n/mx*80}%"></b><small>${x.l}</small></div>`).join('');
+}
+
+function renderAll(){computePrev();renderHeader();renderMine();renderMatrix();renderDuos();renderBoard();renderHist()}
+
+const sSel=$('seas');
+sSel.add(new Option('Alle sæsoner','-1'));
+for(let i=SEAS.length-1;i>=0;i--)sSel.add(new Option(SEAS[i],i));
+sSel.value=String(sel);
+function syncPmin(){if(sel>=0){pmin=2;$('pmin').value='2'}$('pminw').style.display=sel<0?'':'none'}
+sSel.onchange=()=>{sel=+sSel.value;syncPmin();mmin=sel<0?10:1;$('mmin').value=String(mmin);build();renderAll()};
+$('pmin').onchange=()=>{pmin=+$('pmin').value;renderMine()};
+$('who').onchange=()=>{me=+$('who').value;renderMine();renderMatrix()};
+syncPmin();build();renderAll();
+</script>
+</body>
+</html>
