@@ -1,8 +1,16 @@
 name: Opdater statistik
 on:
   schedule:
-    - cron: '30 22 * * 2'   # tirsdag aften, efter kampene (UTC)
-    - cron: '0 8 * * 3'     # onsdag morgen, hvis noget blev indtastet bagefter
+    # GitHub bruger UTC. Der er derfor to tidspunkter for tirsdag aften (vinter/sommer)
+    # og fem for onsdag morgen. Trinnet "Tjek dansk tid" lader kun kørslerne igennem,
+    # der rammer de ønskede danske tider: tirsdag ca. 23:50, onsdag kl. 9, 10, 11 og 12.
+    - cron: '50 21 * * 2'
+    - cron: '50 22 * * 2'
+    - cron: '0 7 * * 3'
+    - cron: '0 8 * * 3'
+    - cron: '0 9 * * 3'
+    - cron: '0 10 * * 3'
+    - cron: '0 11 * * 3'
   workflow_dispatch:
 permissions:
   contents: write
@@ -10,16 +18,34 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
+      - name: Tjek dansk tid
+        id: tid
+        run: |
+          dow=$(TZ=Europe/Copenhagen date +%u)
+          hour=$(TZ=Europe/Copenhagen date +%-H)
+          echo "Dansk tid nu: $(TZ=Europe/Copenhagen date '+%A %H:%M')"
+          run=false
+          if [ "${{ github.event_name }}" != "schedule" ]; then run=true; fi
+          # tirsdag aften (kl. 23, eller lige efter midnat hvis GitHub er forsinket)
+          if [ "$dow" = "2" ] && [ "$hour" = "23" ]; then run=true; fi
+          if [ "$dow" = "3" ] && [ "$hour" = "0" ]; then run=true; fi
+          # onsdag kl. 9, 10, 11 og 12
+          if [ "$dow" = "3" ] && [ "$hour" -ge 9 ] && [ "$hour" -le 12 ]; then run=true; fi
+          echo "kor=$run" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
+        if: steps.tid.outputs.kor == 'true'
       - uses: actions/setup-python@v5
+        if: steps.tid.outputs.kor == 'true'
         with:
           python-version: '3.12'
       - name: Hent kampe fra Rankade og byg siden
+        if: steps.tid.outputs.kor == 'true'
         env:
           RANKADE_KEY: ${{ secrets.RANKADE_KEY }}
           RANKADE_SECRET: ${{ secrets.RANKADE_SECRET }}
         run: python update.py
       - name: Gem ændringer
+        if: steps.tid.outputs.kor == 'true'
         run: |
           git config user.name "padel-stats bot"
           git config user.email "padel-stats-bot@users.noreply.github.com"
