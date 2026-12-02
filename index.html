@@ -82,6 +82,21 @@ ol.rank .n{font-variant-numeric:tabular-nums;color:var(--ink2);white-space:nowra
 .bn{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--ink2);font-size:13px}
 details summary{cursor:pointer;color:var(--ink2)}
 details ul{margin:10px 0 0;padding-left:18px;color:var(--ink2)}
+[hidden]{display:none!important}
+.stack{display:flex;flex-direction:column;gap:28px;min-width:0}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:-8px}
+nav.tabs a{font-family:var(--font-head);font-weight:500;font-size:15px;color:var(--ink2);text-decoration:none;padding:8px 14px;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav.tabs a[aria-current=page]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+nav.tabs a:hover{color:var(--ink)}
+.rules h2{margin-bottom:2px}
+.rules ol,.rules ul{margin:6px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.rules ol ol{list-style:lower-alpha;margin-top:6px}
+.rules .card{display:flex;flex-direction:column;gap:6px}
+.court h3{margin:0 0 6px}
+.court .rd{font-size:12px;color:var(--ink2);margin:10px 0 4px;font-weight:600}
+.court .pair{display:flex;gap:10px;align-items:center;font-variant-numeric:tabular-nums;padding:5px 0;border-bottom:1px solid var(--line)}
+.court .pair b{min-width:52px;text-align:center;background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-radius:4px;padding:1px 6px}
+.court .pair span{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -90,6 +105,8 @@ details ul{margin:10px 0 0;padding-left:18px;color:var(--ink2)}
     <h1>Aalborg Padel Federacion</h1>
     <p class="sub" id="sub"></p>
   </header>
+  <nav class="tabs" aria-label="Menu"><a href="#" id="tabStats" aria-current="page">Statistik</a><a href="#regler" id="tabRules">Regler</a></nav>
+  <div class="stack" id="viewStats">
 
   <section>
     <div class="row">
@@ -142,6 +159,70 @@ details ul{margin:10px 0 0;padding-left:18px;color:var(--ink2)}
       <ul><li><b>Mikkel Hermann</b> (106 kampe) &larr; Mikkel (kenni)</li><li><b>rasmusskram</b> (82 kampe) &larr; Skram</li><li><b>Thomas Visse</b> (63 kampe) &larr; Thomas, Thomas Toemrer</li><li><b>Søren K</b> (45 kampe) &larr; soren1508</li><li><b>HolmJakob</b> (44 kampe) &larr; Jakob Holm</li><li><b>ReneFrandsen</b> (36 kampe) &larr; Rene, Rene Frandsen</li><li><b>Morten C</b> (28 kampe) &larr; Morten</li><li><b>Peter Holm</b> (28 kampe) &larr; Peter</li><li><b>Tim</b> (26 kampe) &larr; Timbay</li><li><b>Lasse T</b> (27 kampe) &larr; Lasse Thomsen, Lasset</li><li><b>Finn E</b> (22 kampe) &larr; Finn E (flere konti)</li><li><b>Borcher</b> (12 kampe) &larr; Borcher (flere konti)</li><li><b>Morten Zinndorff</b> (12 kampe) &larr; Zinndorf</li><li><b>Henrik MP</b> (8 kampe) &larr; Henrik (MP)</li><li><b>Tirbens søster</b> (8 kampe) &larr; Tirbens Soester</li><li><b>Klyvø</b> (7 kampe) &larr; Klyvoe</li><li><b>Ronnie</b> (5 kampe) &larr; Ronnie (flere konti)</li><li><b>Chubby</b> (4 kampe) &larr; Chubby (flere konti)</li><li><b>Dam</b> (4 kampe) &larr; Dam (flere konti)</li><li><b>Jesper Jensen</b> (4 kampe) &larr; Jesper Jensen (flere konti)</li><li><b>Michael P</b> (3 kampe) &larr; Michael P (flere konti)</li><li><b>Oliver</b> (3 kampe) &larr; Oliver (flere konti)</li><li><b>Soeren Lynge</b> (3 kampe) &larr; Lynge</li><li><b>Mikkel Ibsen</b> (2 kampe) &larr; Mikkel Ibsen (flere konti)</li></ul>
     </details>
   </section>
+  </div>
+
+  <div class="stack rules" id="viewRules" hidden>
+    <section>
+      <h2>Afvikling af kampe</h2>
+      <div class="card"><ol>
+        <li>Der spilles bedst af 3 sæt. 3. sæt spilles som Match Tiebreak, med mindre alle 4 spillere på banen bliver enige om andet.</li>
+        <li>Hvis ikke der afsluttes minimum 2 sæt, udgår kampen.</li>
+        <li>I første runde kan der spilles ca. 5 min ekstra for at få afgjort kampen.</li>
+        <li>I anden runde kan der spilles til lyset slukkes på banen, eller den skal overdrages til andre.</li>
+        <li>Ved 1-1 i sæt og ikke tid til MTB er kampen uafgjort.</li>
+        <li>Ved skade og en spiller ikke kan fortsætte kampen, tabes kampen for parret med skadet spiller. Kampe kan spilles videre med afløser, men tæller ikke på rangliste.</li>
+      </ol></div>
+    </section>
+
+    <section>
+      <h2>Kampsammensætning</h2>
+      <div class="two">
+        <div class="card court"><h3>Spil på 3 baner</h3>
+          <div class="rd">Runde 1</div>
+          <div class="pair"><b>1/6</b><span>mod</span><b>2/5</b></div><div class="pair"><b>3/10</b><span>mod</span><b>4/9</b></div><div class="pair"><b>7/12</b><span>mod</span><b>8/11</b></div>
+          <div class="rd">Runde 2</div>
+          <div class="pair"><b>1/4</b><span>mod</span><b>2/3</b></div><div class="pair"><b>5/8</b><span>mod</span><b>6/7</b></div><div class="pair"><b>9/12</b><span>mod</span><b>10/11</b></div>
+        </div>
+        <div class="card court"><h3>Spil på 2 baner</h3>
+          <div class="rd">Runde 1</div>
+          <div class="pair"><b>1/8</b><span>mod</span><b>2/7</b></div><div class="pair"><b>3/6</b><span>mod</span><b>4/5</b></div>
+          <div class="rd">Runde 2</div>
+          <div class="pair"><b>1/4</b><span>mod</span><b>2/3</b></div><div class="pair"><b>5/8</b><span>mod</span><b>6/7</b></div>
+        </div>
+        <div class="card court"><h3>Spil på 1 bane</h3>
+          <div class="rd">Der spilles kun 1 gældende rangliste-kamp</div>
+          <div class="pair"><b>1/4</b><span>mod</span><b>2/3</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Rangering af spillere</h2>
+      <div class="card">
+        <ul>
+          <li>Spillere rangeres efter Win %.</li>
+          <li>Første omgang i en sæson foregår ved lodtrækning.</li>
+          <li>Nye spillere (afløsere) indgår som 50 % i Win % første gang, de spiller.</li>
+          <li>Står to eller flere spillere lige i Win %, gælder følgende:
+            <ol><li>Flest point i Rankade-ranglisten</li><li>Alfabetisk efter fornavn</li></ol></li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Bødekasse</h2>
+      <div class="card">
+        <p class="note" style="margin:0">Alle bøder afregnes med 50 kr. til Boxen (undtagen punkt 4: 25 kr.). Bøder afgøres af 3 medspillere.</p>
+        <ol>
+          <li>Spørgsmål til algoritmen</li>
+          <li>For sent fremmøde, og ikke klar på banen til spilletid</li>
+          <li>Ureglementeret påklædning:
+            <ol><li>Shorts uden lommer</li><li>Tank top</li><li>Ankelsokker</li><li>Trøje eller t-shirt med politiske budskaber, som ikke falder i god jord hos turneringsledelsen, herunder også holdninger til algoritmer, reglement og hårfarve</li></ol></li>
+          <li>Brok over de fysiske rammer, herunder loftshøjde, glas, lugtgener etc. i Match Padel (25 kr.)</li>
+        </ol>
+      </div>
+    </section>
+  </div>
 </div>
 
 <script>
@@ -341,6 +422,11 @@ sSel.onchange=()=>{sel=+sSel.value;syncPmin();mmin=sel<0?10:1;$('mmin').value=St
 $('pmin').onchange=()=>{pmin=+$('pmin').value;renderMine()};
 $('who').onchange=()=>{me=+$('who').value;renderMine();renderMatrix()};
 syncPmin();build();renderAll();
+function route(){const r=location.hash==='#regler';$('viewStats').hidden=r;$('viewRules').hidden=!r;
+  $('tabStats').setAttribute('aria-current',r?'false':'page');$('tabRules').setAttribute('aria-current',r?'page':'false');
+  document.title=r?'Regler – Aalborg Padel Federacion':'Aalborg Padel Federacion – statistik';if(r)window.scrollTo(0,0)}
+$('tabStats').onclick=e=>{e.preventDefault();history.pushState(null,'',location.pathname+location.search);route()};
+window.addEventListener('hashchange',route);route();
 </script>
 </body>
 </html>
