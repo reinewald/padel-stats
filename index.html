@@ -103,6 +103,12 @@ nav.tabs a:hover{color:var(--ink)}
 #tip.on{opacity:1}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .aw.stars{color:#f0bf4a}}
 :root[data-theme="dark"] .aw.stars{color:#f0bf4a}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--ink)}
+th.sortable::after{content:'↕';margin-left:4px;font-size:10px;opacity:.35}
+th.sortable[aria-sort=ascending]::after{content:'▲';opacity:1;color:var(--accent)}
+th.sortable[aria-sort=descending]::after{content:'▼';opacity:1;color:var(--accent)}
+th.sortable[aria-sort]{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -346,10 +352,11 @@ function renderMine(){
     tile('Sværeste modstander · min. '+MIN+' '+(MIN===1?'kamp':'kampe'),...t(wv,vs),chg(3)),
   ].join('');
   const rows=others.filter(i=>tog[me][i].p+vs[me][i].p>0).sort((a,b)=>(tog[me][b].p+vs[me][b].p)-(tog[me][a].p+vs[me][a].p)||PL[a].localeCompare(PL[b],'da'));
-  const cell=x=>x.p?`<td>${x.p}</td><td>${rec(x)}</td><td>${fp(pct(x))}</td><td>${bar(x)}</td>`:`<td class="dim">0</td><td class="dim">–</td><td class="dim">–</td><td></td>`;
+  const cell=x=>x.p?`<td data-v="${x.p}">${x.p}</td><td data-v="${x.w+x.d/1000-x.l/1e6}">${rec(x)}</td><td data-v="${pct(x)}">${fp(pct(x))}</td><td>${bar(x)}</td>`:`<td class="dim" data-v="0">0</td><td class="dim">–</td><td class="dim">–</td><td></td>`;
   $('mine').innerHTML=`<table><thead><tr><th></th><th colspan="4" class="grp">Sammen med (makker)</th><th colspan="4" class="grp">Mod (modstander)</th></tr>
   <tr><th>Spiller</th><th>Kampe</th><th>S-U-N</th><th>Sejr %</th><th></th><th>Kampe</th><th>S-U-N</th><th>Sejr %</th><th></th></tr></thead><tbody>`+
-  rows.map(i=>`<tr><td>${nm(i)}</td>${cell(tog[me][i])}${cell(vs[me][i])}</tr>`).join('')+`</tbody></table>`;
+  rows.map((i,k)=>`<tr data-i="${k}"><td data-v="${PL[i]}">${nm(i)}</td>${cell(tog[me][i])}${cell(vs[me][i])}</tr>`).join('')+`</tbody></table>`;
+  makeSortable($('mine').querySelector('table'),'mine');
   $('mnote0').textContent='Makker = på samme hold. Modstander = på det andet hold. Uafgjort tæller som en halv sejr i sejr %, ligesom i Rankade. Bedste og værste makker (og nemmeste offer og sværeste modstander) kræver mindst det antal kampe, du vælger under "Min. kampe" (standard 2), og mindst to spillere skal have det, før der kan udpeges en bedste og en værste. Står flere med samme resultat, vises de alle.';
 }
 
@@ -409,8 +416,9 @@ function renderBoard(){
   if(single)ord=[...act].sort((a,b)=>(R[b]||0)-(R[a]||0)||pl[b].p-pl[a].p);
   else ord=[...act].sort((a,b)=>((pl[b].p>=10)-(pl[a].p>=10))||pct(pl[b])-pct(pl[a])||pl[b].p-pl[a].p);
   $('board').innerHTML=`<thead><tr><th>Spiller</th>${single?'<th>Rating</th>':'<th>Sæsoner</th>'}<th>Kampe</th><th>S-U-N</th><th>Sejr %</th><th></th><th>Længste sejrsrække</th><th>${single?'Form nu':'Seneste form'}</th></tr></thead><tbody>`+
-  ord.map(i=>{const r=pl[i],s=streak[i];const cur=s.cur>0?`<span class="streakpos">${s.cur}S</span>`:s.cur<0?`<span class="streakneg">${-s.cur}N</span>`:'<span class="dim">U</span>';
-  return `<tr><td>${nm(i)}</td><td>${single?(R[i]||'<span class="dim">–</span>'):seas[i].size}</td><td>${r.p}</td><td>${rec(r)}</td><td>${fp(pct(r))}</td><td>${bar(r)}</td><td>${s.bw}</td><td>${cur}</td></tr>`}).join('')+'</tbody>';
+  ord.map((i,k)=>{const r=pl[i],s=streak[i];const cur=s.cur>0?`<span class="streakpos">${s.cur}S</span>`:s.cur<0?`<span class="streakneg">${-s.cur}N</span>`:'<span class="dim">U</span>';
+  return `<tr data-i="${k}"><td data-v="${PL[i]}">${nm(i)}</td><td data-v="${single?(R[i]||''):seas[i].size}">${single?(R[i]||'<span class="dim">–</span>'):seas[i].size}</td><td data-v="${r.p}">${r.p}</td><td data-v="${r.w+r.d/1000-r.l/1e6}">${rec(r)}</td><td data-v="${pct(r)}">${fp(pct(r))}</td><td>${bar(r)}</td><td data-v="${s.bw}">${s.bw}</td><td data-v="${s.cur}">${cur}</td></tr>`}).join('')+'</tbody>';
+  makeSortable($('board'),'board');
   $('bnote').textContent=single
     ?'Rating er Rankades egen rating efter sidste kamp i sæsonen. Spillere uden rating er ikke med i Rankades rangering.'
     :'Sorteret efter sejr %, med spillere med mindst 10 kampe først. Længste sejrsrække og form regnes på tværs af alle sæsoner i kampenes rækkefølge.';
@@ -425,6 +433,37 @@ function renderHist(){
   $('hist').innerHTML=items.map(x=>`<div><em>${x.n}</em><b style="height:${x.n/mx*80}%"></b><small>${x.l}</small></div>`).join('');
 }
 
+// Sortering: klik på en kolonneoverskrift. 1. klik, 2. klik, 3. klik = oprindelig rækkefølge.
+const SORT={};
+function makeSortable(tbl,key){
+  const hr=tbl.querySelector('thead tr:last-child');if(!hr)return;
+  const heads=[...hr.children];
+  heads.forEach((th,idx)=>{
+    if(!th.textContent.trim())return;
+    th.classList.add('sortable');th.tabIndex=0;th.setAttribute('role','columnheader');
+    const go=()=>{
+      const s=SORT[key];const textCol=idx===0;
+      const first=textCol?'ascending':'descending',second=textCol?'descending':'ascending';
+      if(!s||s.idx!==idx)SORT[key]={idx,dir:first};else if(s.dir===first)SORT[key]={idx,dir:second};else delete SORT[key];
+      applySort(tbl,key,heads)};
+    th.onclick=go;th.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
+  });
+  applySort(tbl,key,heads);
+}
+function applySort(tbl,key,heads){
+  const tb=tbl.querySelector('tbody'),rows=[...tb.rows],s=SORT[key];
+  heads.forEach((th,i)=>{if(s&&s.idx===i)th.setAttribute('aria-sort',s.dir);else th.removeAttribute('aria-sort')});
+  if(!s){rows.sort((a,b)=>a.dataset.i-b.dataset.i)}
+  else{const m=s.dir==='ascending'?1:-1;
+    const val=r=>{const c=r.cells[s.idx];return c?c.dataset.v:undefined};
+    rows.sort((a,b)=>{
+      const x=val(a),y=val(b),xe=x===undefined||x==='',ye=y===undefined||y==='';
+      if(xe||ye)return xe&&ye?0:xe?1:-1;               // tomme felter altid nederst
+      const nx=Number(x),ny=Number(y);
+      const c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:x.localeCompare(y,'da');
+      return c*m||a.dataset.i-b.dataset.i});}
+  rows.forEach(r=>tb.appendChild(r));
+}
 function renderAll(){computePrev();renderHeader();renderMine();renderMatrix();renderDuos();renderBoard();renderHist()}
 
 const sSel=$('seas');
