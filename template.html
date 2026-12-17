@@ -246,8 +246,9 @@ const ALL=RAW.split(';').map(x=>{const [s,id,d,res,t]=x.split(',');const [a,b]=t
 const N=PL.length;
 // Udmærkelser pr. spiller (navn som vist på siden): ikon, antal og hover-tekst
 const AWARDS={
-  'Søren Reinewald':[{icon:'★',n:1,tip:'Sæsonfinale Efterår 2024',cls:'stars'},{icon:'★',n:1,tip:'Sæsonfinale Efterår 2026',cls:'stars'}],
-  'MeanMiki':[{icon:'😇',n:1,tip:'Fiduspokal Efterår 2026',cls:'halo'}]
+  'Søren Reinewald':[{icon:'★',n:1,tip:'Sæsonfinale 2024',cls:'stars'},{icon:'★',n:1,tip:'Sæsonfinale 2026',cls:'stars'}],
+  'MeanMiki':[{icon:'😇',n:1,tip:'Fiduspokal Efterår 2026',cls:'halo'}],
+  'Pejter':[{icon:'🎄',n:1,tip:'Juleturnering 2025',cls:'tree'}]
 };
 const starsOf=name=>(AWARDS[name]||[]).map(a=>`<span class="aw ${a.cls}" tabindex="0" role="img" data-tip="${a.tip}" aria-label="${a.tip}">${a.icon.repeat(a.n)}</span>`).join('');
 const nm=i=>PL[i]+starsOf(PL[i]);
