@@ -391,8 +391,8 @@ function renderDuos(){
   const list=(el,items,fmt)=>{$(el).innerHTML=items.length?items.map(x=>`<li><span>${x.names}</span><span class="n">${fmt(x)}</span></li>`).join(''):'<li><span class="dim">Ingen par har nok kampe endnu</span><span></span></li>'};
   const duos=[],rivals=[];
   for(const i of act)for(const j of act){ if(j<=i)continue;
-    if(tog[i][j].p)duos.push({names:nm(i)+' & '+nm(j),r:tog[i][j]});
-    if(vs[i][j].p)rivals.push({names:nm(i)+' vs '+nm(j),r:vs[i][j]});}
+    if(tog[i][j].p)duos.push({names:PL[i]+' & '+PL[j],r:tog[i][j]});
+    if(vs[i][j].p)rivals.push({names:PL[i]+' vs '+PL[j],r:vs[i][j]});}
   const f=x=>`${x.r.p} kampe · ${rec(x.r)} · ${fp(pct(x.r))}`;
   const bd=duos.filter(x=>x.r.p>=DM);
   list('bestDuo',[...bd].sort((a,b)=>pct(b.r)-pct(a.r)||b.r.p-a.r.p).slice(0,8),f);
