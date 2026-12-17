@@ -324,10 +324,10 @@ function renderMine(){
   const t=(l,src)=>{
     if(!l.length){const q=qual(src);return ['–',q.length===1?`Kun ${PL[q[0]]} har ${MIN}+ kampe`:`Ingen med ${MIN}+ kampe`]}
     const x=src[me][l[0]];
-    const names=l.slice(0,3).map(nm).join(', ')+(l.length>3?` +${l.length-3}`:'');
+    const names=l.slice(0,3).map(i=>PL[i]).join(', ')+(l.length>3?` +${l.length-3}`:'');
     return [names,`${rec(x)} i ${x.p} ${x.p===1?'kamp':'kampe'}${l.length>1?' hver':''} (${fp(pct(x))})`];
   };
-  const t1=i=>{if(i==null||!tog[me][i].p)return ['–','Ingen makkere'];const x=tog[me][i];return [nm(i),`${rec(x)} i ${x.p} ${x.p===1?'kamp':'kampe'} (${fp(pct(x))})`]};
+  const t1=i=>{if(i==null||!tog[me][i].p)return ['–','Ingen makkere'];const x=tog[me][i];return [PL[i],`${rec(x)} i ${x.p} ${x.p===1?'kamp':'kampe'} (${fp(pct(x))})`]};
   const pv=PREVS&&PREVS.pl[me].p>0?picksFor(PREVS,me,MIN):null;
   const now=[bp,wp,bv,wv].map(a=>a.map(i=>PL[i]).sort());
   const chg=i=>pv&&JSON.stringify(pv[i])!==JSON.stringify(now[i])?(pv[i].join(', ')||'–'):null;
