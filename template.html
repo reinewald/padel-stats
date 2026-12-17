@@ -97,6 +97,9 @@ nav.tabs a:hover{color:var(--ink)}
 .court .pair{display:flex;gap:10px;align-items:center;font-variant-numeric:tabular-nums;padding:5px 0;border-bottom:1px solid var(--line)}
 .court .pair b{min-width:52px;text-align:center;background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-radius:4px;padding:1px 6px}
 .court .pair span{color:var(--muted)}
+.stars{color:#d9a21b;margin-left:4px;letter-spacing:1px;cursor:help;white-space:nowrap;font-size:.95em}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .stars{color:#f0bf4a}}
+:root[data-theme="dark"] .stars{color:#f0bf4a}
 </style>
 </head>
 <body>
@@ -111,7 +114,7 @@ nav.tabs a:hover{color:var(--ink)}
   <section>
     <div class="row">
       <label class="sel" for="seas"><b>Sæson</b></label><select id="seas"></select>
-      <label class="sel" for="who"><b>Vis for</b></label><select id="who"></select>
+      <label class="sel" for="who"><b>Vis for</b></label><select id="who"></select><span id="whoStar"></span>
       <span class="row" id="pminw" style="gap:8px;flex-wrap:nowrap"><label class="sel" for="pmin"><b>Min. kampe</b></label><select id="pmin" style="min-width:0"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></span>
     </div>
     <div class="bn" id="chgbar"></div>
@@ -232,6 +235,10 @@ const RAT=__RAT__;
 const RAW="__DATA__";
 const ALL=RAW.split(';').map(x=>{const [s,id,d,res,t]=x.split(',');const [a,b]=t.split('/').map(z=>z.split('.').map(Number));return{s:+s,id:+id,d,res,a,b}}).sort((x,y)=>x.s-y.s||x.id-y.id);
 const N=PL.length;
+// Udmærkelser: antal vundne sæsonfinaler pr. spiller (navn som vist på siden)
+const FINALS={'Søren Reinewald':2};
+const starsOf=name=>FINALS[name]?`<span class="stars" tabindex="0" role="img" title="Vinder af sæsonfinale" aria-label="Vinder af sæsonfinale">${'★'.repeat(FINALS[name])}</span>`:'';
+const nm=i=>PL[i]+starsOf(PL[i]);
 const mk=()=>({p:0,w:0,d:0,l:0});
 const pct=r=>r.p?(r.w+0.5*r.d)/r.p:null;
 const fp=v=>v==null?'–':Math.round(v*100)+'%';
@@ -294,6 +301,7 @@ function computePrev(){
   PREVS=buildStats(m=>m.s===sel&&m.d!==LASTD);
 }
 function renderMine(){
+  $('whoStar').innerHTML=starsOf(PL[me]);
   const {pl,tog,vs,streak,seas,act}=ST;
   const r=pl[me],s=streak[me];
   const others=act.filter(i=>i!==me);
@@ -310,10 +318,10 @@ function renderMine(){
   const t=(l,src)=>{
     if(!l.length){const q=qual(src);return ['–',q.length===1?`Kun ${PL[q[0]]} har ${MIN}+ kampe`:`Ingen med ${MIN}+ kampe`]}
     const x=src[me][l[0]];
-    const names=l.slice(0,3).map(i=>PL[i]).join(', ')+(l.length>3?` +${l.length-3}`:'');
+    const names=l.slice(0,3).map(nm).join(', ')+(l.length>3?` +${l.length-3}`:'');
     return [names,`${rec(x)} i ${x.p} ${x.p===1?'kamp':'kampe'}${l.length>1?' hver':''} (${fp(pct(x))})`];
   };
-  const t1=i=>{if(i==null||!tog[me][i].p)return ['–','Ingen makkere'];const x=tog[me][i];return [PL[i],`${rec(x)} i ${x.p} ${x.p===1?'kamp':'kampe'} (${fp(pct(x))})`]};
+  const t1=i=>{if(i==null||!tog[me][i].p)return ['–','Ingen makkere'];const x=tog[me][i];return [nm(i),`${rec(x)} i ${x.p} ${x.p===1?'kamp':'kampe'} (${fp(pct(x))})`]};
   const pv=PREVS&&PREVS.pl[me].p>0?picksFor(PREVS,me,MIN):null;
   const now=[bp,wp,bv,wv].map(a=>a.map(i=>PL[i]).sort());
   const chg=i=>pv&&JSON.stringify(pv[i])!==JSON.stringify(now[i])?(pv[i].join(', ')||'–'):null;
@@ -335,7 +343,7 @@ function renderMine(){
   const cell=x=>x.p?`<td>${x.p}</td><td>${rec(x)}</td><td>${fp(pct(x))}</td><td>${bar(x)}</td>`:`<td class="dim">0</td><td class="dim">–</td><td class="dim">–</td><td></td>`;
   $('mine').innerHTML=`<table><thead><tr><th></th><th colspan="4" class="grp">Sammen med (makker)</th><th colspan="4" class="grp">Mod (modstander)</th></tr>
   <tr><th>Spiller</th><th>Kampe</th><th>S-U-N</th><th>Sejr %</th><th></th><th>Kampe</th><th>S-U-N</th><th>Sejr %</th><th></th></tr></thead><tbody>`+
-  rows.map(i=>`<tr><td>${PL[i]}</td>${cell(tog[me][i])}${cell(vs[me][i])}</tr>`).join('')+`</tbody></table>`;
+  rows.map(i=>`<tr><td>${nm(i)}</td>${cell(tog[me][i])}${cell(vs[me][i])}</tr>`).join('')+`</tbody></table>`;
   $('mnote0').textContent='Makker = på samme hold. Modstander = på det andet hold. Uafgjort tæller som en halv sejr i sejr %, ligesom i Rankade. Bedste og værste makker (og nemmeste offer og sværeste modstander) kræver mindst det antal kampe, du vælger under "Min. kampe" (standard 2), og mindst to spillere skal have det, før der kan udpeges en bedste og en værste. Står flere med samme resultat, vises de alle.';
 }
 
@@ -351,7 +359,7 @@ function renderMatrix(){
   const order=act.filter(i=>pl[i].p>=mmin).sort((a,b)=>pl[b].p-pl[a].p||PL[a].localeCompare(PL[b],'da'));
   let max=1;for(const i of order)for(const j of order)if(i!==j)max=Math.max(max,src[i][j].p);
   const head='<thead><tr><th></th>'+order.map(j=>`<th><span>${PL[j]}</span></th>`).join('')+'</tr></thead>';
-  const body='<tbody>'+order.map(i=>`<tr class="${i===me?'me':''}"><th>${PL[i]}</th>`+order.map(j=>{
+  const body='<tbody>'+order.map(i=>`<tr class="${i===me?'me':''}"><th>${nm(i)}</th>`+order.map(j=>{
     if(i===j)return '<td class="self"></td>';
     const r=src[i][j];
     if(!r.p)return `<td class="dim" title="${PL[i]} og ${PL[j]}: ingen kampe">·</td>`;
@@ -377,8 +385,8 @@ function renderDuos(){
   const list=(el,items,fmt)=>{$(el).innerHTML=items.length?items.map(x=>`<li><span>${x.names}</span><span class="n">${fmt(x)}</span></li>`).join(''):'<li><span class="dim">Ingen par har nok kampe endnu</span><span></span></li>'};
   const duos=[],rivals=[];
   for(const i of act)for(const j of act){ if(j<=i)continue;
-    if(tog[i][j].p)duos.push({names:PL[i]+' & '+PL[j],r:tog[i][j]});
-    if(vs[i][j].p)rivals.push({names:PL[i]+' vs '+PL[j],r:vs[i][j]});}
+    if(tog[i][j].p)duos.push({names:nm(i)+' & '+nm(j),r:tog[i][j]});
+    if(vs[i][j].p)rivals.push({names:nm(i)+' vs '+nm(j),r:vs[i][j]});}
   const f=x=>`${x.r.p} kampe · ${rec(x.r)} · ${fp(pct(x.r))}`;
   const bd=duos.filter(x=>x.r.p>=DM);
   list('bestDuo',[...bd].sort((a,b)=>pct(b.r)-pct(a.r)||b.r.p-a.r.p).slice(0,8),f);
@@ -396,7 +404,7 @@ function renderBoard(){
   else ord=[...act].sort((a,b)=>((pl[b].p>=10)-(pl[a].p>=10))||pct(pl[b])-pct(pl[a])||pl[b].p-pl[a].p);
   $('board').innerHTML=`<thead><tr><th>Spiller</th>${single?'<th>Rating</th>':'<th>Sæsoner</th>'}<th>Kampe</th><th>S-U-N</th><th>Sejr %</th><th></th><th>Længste sejrsrække</th><th>${single?'Form nu':'Seneste form'}</th></tr></thead><tbody>`+
   ord.map(i=>{const r=pl[i],s=streak[i];const cur=s.cur>0?`<span class="streakpos">${s.cur}S</span>`:s.cur<0?`<span class="streakneg">${-s.cur}N</span>`:'<span class="dim">U</span>';
-  return `<tr><td>${PL[i]}</td><td>${single?(R[i]||'<span class="dim">–</span>'):seas[i].size}</td><td>${r.p}</td><td>${rec(r)}</td><td>${fp(pct(r))}</td><td>${bar(r)}</td><td>${s.bw}</td><td>${cur}</td></tr>`}).join('')+'</tbody>';
+  return `<tr><td>${nm(i)}</td><td>${single?(R[i]||'<span class="dim">–</span>'):seas[i].size}</td><td>${r.p}</td><td>${rec(r)}</td><td>${fp(pct(r))}</td><td>${bar(r)}</td><td>${s.bw}</td><td>${cur}</td></tr>`}).join('')+'</tbody>';
   $('bnote').textContent=single
     ?'Rating er Rankades egen rating efter sidste kamp i sæsonen. Spillere uden rating er ikke med i Rankades rangering.'
     :'Sorteret efter sejr %, med spillere med mindst 10 kampe først. Længste sejrsrække og form regnes på tværs af alle sæsoner i kampenes rækkefølge.';
