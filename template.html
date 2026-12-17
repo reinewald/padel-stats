@@ -97,9 +97,12 @@ nav.tabs a:hover{color:var(--ink)}
 .court .pair{display:flex;gap:10px;align-items:center;font-variant-numeric:tabular-nums;padding:5px 0;border-bottom:1px solid var(--line)}
 .court .pair b{min-width:52px;text-align:center;background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-radius:4px;padding:1px 6px}
 .court .pair span{color:var(--muted)}
-.stars{color:#d9a21b;margin-left:4px;letter-spacing:1px;cursor:help;white-space:nowrap;font-size:.95em}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .stars{color:#f0bf4a}}
-:root[data-theme="dark"] .stars{color:#f0bf4a}
+.aw{margin-left:4px;cursor:default;white-space:nowrap;font-size:.95em;outline-offset:2px}
+.aw.stars{color:#d9a21b;letter-spacing:1px}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--bg);font:500 12.5px/1.3 var(--font-body);padding:6px 9px;border-radius:6px;max-width:240px;box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:0;transition:opacity .08s}
+#tip.on{opacity:1}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .aw.stars{color:#f0bf4a}}
+:root[data-theme="dark"] .aw.stars{color:#f0bf4a}
 </style>
 </head>
 <body>
@@ -235,9 +238,12 @@ const RAT=__RAT__;
 const RAW="__DATA__";
 const ALL=RAW.split(';').map(x=>{const [s,id,d,res,t]=x.split(',');const [a,b]=t.split('/').map(z=>z.split('.').map(Number));return{s:+s,id:+id,d,res,a,b}}).sort((x,y)=>x.s-y.s||x.id-y.id);
 const N=PL.length;
-// Udmærkelser: antal vundne sæsonfinaler pr. spiller (navn som vist på siden)
-const FINALS={'Søren Reinewald':2};
-const starsOf=name=>FINALS[name]?`<span class="stars" tabindex="0" role="img" title="Vinder af sæsonfinale" aria-label="Vinder af sæsonfinale">${'★'.repeat(FINALS[name])}</span>`:'';
+// Udmærkelser pr. spiller (navn som vist på siden): ikon, antal og hover-tekst
+const AWARDS={
+  'Søren Reinewald':[{icon:'★',n:2,tip:'Vinder af sæsonfinale',cls:'stars'}],
+  'MeanMiki':[{icon:'😇',n:1,tip:'Fiduspokal Efterår 2026',cls:'halo'}]
+};
+const starsOf=name=>(AWARDS[name]||[]).map(a=>`<span class="aw ${a.cls}" tabindex="0" role="img" data-tip="${a.tip}" aria-label="${a.tip}">${a.icon.repeat(a.n)}</span>`).join('');
 const nm=i=>PL[i]+starsOf(PL[i]);
 const mk=()=>({p:0,w:0,d:0,l:0});
 const pct=r=>r.p?(r.w+0.5*r.d)/r.p:null;
@@ -430,6 +436,16 @@ sSel.onchange=()=>{sel=+sSel.value;syncPmin();mmin=sel<0?10:1;$('mmin').value=St
 $('pmin').onchange=()=>{pmin=+$('pmin').value;renderMine()};
 $('who').onchange=()=>{me=+$('who').value;renderMine();renderMatrix()};
 syncPmin();build();renderAll();
+const tipEl=document.createElement('div');tipEl.id='tip';tipEl.setAttribute('role','tooltip');document.body.appendChild(tipEl);
+function showTip(el){tipEl.textContent=el.dataset.tip;tipEl.classList.add('on');const r=el.getBoundingClientRect(),w=tipEl.offsetWidth,h=tipEl.offsetHeight;
+  let x=Math.min(Math.max(8,r.left+r.width/2-w/2),innerWidth-w-8),y=r.top-h-8;if(y<8)y=r.bottom+8;tipEl.style.left=x+'px';tipEl.style.top=y+'px'}
+const hideTip=()=>tipEl.classList.remove('on');
+document.addEventListener('mouseover',e=>{const a=e.target.closest&&e.target.closest('.aw');if(a)showTip(a)});
+document.addEventListener('mouseout',e=>{if(e.target.closest&&e.target.closest('.aw'))hideTip()});
+document.addEventListener('focusin',e=>{const a=e.target.closest&&e.target.closest('.aw');if(a)showTip(a)});
+document.addEventListener('focusout',hideTip);
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('.aw');if(a)showTip(a);else hideTip()});
+window.addEventListener('scroll',hideTip,true);
 function route(){const r=location.hash==='#regler';$('viewStats').hidden=r;$('viewRules').hidden=!r;
   $('tabStats').setAttribute('aria-current',r?'false':'page');$('tabRules').setAttribute('aria-current',r?'page':'false');
   document.title=r?'Regler – Aalborg Padel Federacion':'Aalborg Padel Federacion – statistik';if(r)window.scrollTo(0,0)}
